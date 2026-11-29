@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chemins absolus et relatifs · SNT</title>
+  <meta name="description" content="SNT seconde, thème 2 (le Web), activité 1 : comprendre les URL, les chemins absolus et les chemins relatifs en manipulant une arborescence, puis s'entraîner avec des exercices auto-corrigés.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <p class="kicker">SNT · Thème 2 : le Web · Activité 1</p>
+      <h1>Chemins absolus et chemins relatifs</h1>
+      <nav class="steps" aria-label="Étapes">
+        <button data-step="url" class="active">1. L'URL</button>
+        <button data-step="absolu">2. Chemin absolu</button>
+        <button data-step="relatif">3. Chemin relatif</button>
+        <button data-step="testeur">4. Testeur</button>
+        <button data-step="exos">5. Exercices</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+
+    <!-- 1. URL -->
+    <section id="step-url" class="step active">
+      <h2>Qu'est-ce qu'une URL ?</h2>
+      <p>Une <strong>URL</strong> (<em>Uniform Resource Locator</em>) permet d'identifier une ressource (par exemple un fichier) sur un réseau. Clique sur chaque morceau de l'adresse ci-dessous.</p>
+
+      <div class="urlbar" id="urlbar" role="group" aria-label="Morceaux de l'URL"></div>
+      <div class="card" id="url-explain" aria-live="polite">
+        <p class="muted">Clique sur un morceau de l'URL pour voir à quoi il sert.</p>
+      </div>
+
+      <h3>L'arborescence</h3>
+      <p>Sur le serveur, un fichier peut se trouver dans un dossier, qui peut lui-même se trouver dans un autre dossier… On parle d'une <strong>structure en arborescence</strong>, car elle ressemble à un arbre à l'envers. La base de l'arbre s'appelle la <strong>racine</strong> et se note <code>/</code>.</p>
+      <div class="tree-box" id="tree-url"></div>
+      <p class="muted small">Les dossiers sont en jaune, les fichiers en bleu. Les noms sont ceux de l'activité 1.</p>
+      <div class="next"><button class="btn" data-goto="absolu">Étape suivante : le chemin absolu →</button></div>
+    </section>
+
+    <!-- 2. ABSOLU -->
+    <section id="step-absolu" class="step">
+      <h2>Le chemin absolu</h2>
+      <div class="rule">
+        <p>Le <strong>chemin absolu</strong> indique le chemin <strong>depuis la racine</strong>. Il commence toujours par <code>/</code>.</p>
+        <p class="small">Exemple : <code>/dossier2/dossier3/fichier3.jpg</code>. Attention, les séparateurs entre les dossiers sont aussi des <code>/</code>.</p>
+      </div>
+      <p><strong>À toi :</strong> clique sur un fichier ou un dossier dans l'arbre. Le chemin se construit en partant de la racine.</p>
+      <div class="tree-box" id="tree-absolu"></div>
+      <div class="card result" id="absolu-result" aria-live="polite">
+        <p class="muted">Aucun fichier choisi pour l'instant.</p>
+      </div>
+      <div class="next"><button class="btn" data-goto="relatif">Étape suivante : le chemin relatif →</button></div>
+    </section>
+
+    <!-- 3. RELATIF -->
+    <section id="step-relatif" class="step">
+      <h2>Le chemin relatif</h2>
+      <div class="rule">
+        <p>Quand un fichier en utilise un autre (comme une page HTML qui utilise un fichier CSS ou une image), on peut écrire le chemin <strong>depuis le dossier où se trouve le fichier de départ</strong>. C'est le <strong>chemin relatif</strong>. Il ne commence <strong>pas</strong> par <code>/</code>.</p>
+        <ul class="small">
+          <li><code>dossier3/fichier3.jpg</code> : on descend dans <code>dossier3</code>, puis on prend <code>fichier3.jpg</code>.</li>
+          <li><code>..</code> (deux points) : on <strong>remonte</strong> d'un niveau, vers le dossier parent.</li>
+          <li><code>../../</code> : on remonte de deux niveaux.</li>
+        </ul>
+      </div>
+      <p><strong>À toi :</strong> choisis le fichier de <span class="tag start">départ</span>, puis le fichier <span class="tag target">cible</span>, en cliquant dans l'arbre.</p>
+      <div class="toggle" role="radiogroup" aria-label="Que choisir ?">
+        <button id="pick-start" class="active" role="radio" aria-checked="true">1. Choisir le départ</button>
+        <button id="pick-target" role="radio" aria-checked="false">2. Choisir la cible</button>
+      </div>
+      <div class="tree-box" id="tree-relatif"></div>
+      <div class="card result" id="relatif-result" aria-live="polite"></div>
+      <div class="next"><button class="btn" data-goto="testeur">Étape suivante : le testeur →</button></div>
+    </section>
+
+    <!-- 4. TESTEUR -->
+    <section id="step-testeur" class="step">
+      <h2>Le testeur de chemin</h2>
+      <p>Écris un chemin et regarde où il mène. Un chemin <strong>absolu</strong> part de la racine. Un chemin <strong>relatif</strong> part du dossier du fichier de départ (en vert, clique dans l'arbre pour le changer).</p>
+      <div class="tree-box" id="tree-testeur"></div>
+      <form class="pathform" id="testeur-form" autocomplete="off">
+        <label for="testeur-input">Chemin écrit dans <code id="testeur-start">fichier7.odp</code> :</label>
+        <div class="row">
+          <input id="testeur-input" type="text" spellcheck="false" autocapitalize="off" placeholder="ex. ../dossier3/fichier5.svg">
+          <button class="btn" type="submit">Suivre le chemin</button>
+        </div>
+      </form>
+      <div class="card result" id="testeur-result" aria-live="polite">
+        <p class="muted">Idées à essayer : <button class="chip" data-try="../dossier3/fichier5.svg">../dossier3/fichier5.svg</button> <button class="chip" data-try="/dossier1/fichier4.js">/dossier1/fichier4.js</button> <button class="chip" data-try="../../fichier2.txt">../../fichier2.txt</button> <button class="chip" data-try="../../../fichier2.txt">../../../fichier2.txt</button></p>
+      </div>
+      <div class="next"><button class="btn" data-goto="exos">Étape suivante : les exercices →</button></div>
+    </section>
+
+    <!-- 5. EXERCICES -->
+    <section id="step-exos" class="step">
+      <h2>Exercices</h2>
+      <p>Une série de 10 questions, corrigées automatiquement. Les deux premières sont celles de l'activité 1, les suivantes changent à chaque nouvelle série.</p>
+      <div class="scorebar">
+        <span id="exo-progress">Question 1 / 10</span>
+        <span id="exo-score">Score : 0</span>
+      </div>
+      <div class="card exo" id="exo"></div>
+    </section>
+
+  </main>
+
+  <footer class="wrap foot">
+    <p class="small muted">SNT seconde · Thème 2 « Le Web » · d'après l'activité 1 « Le web &amp; les URL ».</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
