@@ -4,13 +4,27 @@
    Données : les arborescences
    ========================================================= */
 
-// Arborescence de l'activité 1 (même disposition que le schéma du document)
+// Arborescence de l'activité 1 (même disposition que le schéma du document),
+// prolongée de deux niveaux (dossier5 à dossier8, fichier8 à fichier11)
 const ACTIVITE = {
   name: "/", children: [
     { name: "dossier2", children: [
       { name: "fichier1.css" },
-      { name: "dossier3", children: [{ name: "fichier5.svg" }, { name: "fichier3.jpg" }] },
-      { name: "dossier4", children: [{ name: "fichier7.odp" }, { name: "fichier6.html" }] },
+      { name: "dossier3", children: [
+        { name: "fichier5.svg" },
+        { name: "fichier3.jpg" },
+        { name: "dossier5", children: [
+          { name: "dossier6", children: [{ name: "fichier8.png" }, { name: "fichier9.mp3" }] },
+        ] },
+      ] },
+      { name: "dossier4", children: [
+        { name: "fichier7.odp" },
+        { name: "fichier6.html" },
+        { name: "dossier7", children: [
+          { name: "fichier10.txt" },
+          { name: "dossier8", children: [{ name: "fichier11.pdf" }] },
+        ] },
+      ] },
     ] },
     { name: "fichier2.txt" },
     { name: "dossier1", children: [{ name: "fichier4.js" }] },
@@ -184,22 +198,50 @@ class TreeView {
     });
     this._ro.observe(container);
   }
-  pickMode() { return (this.container.clientWidth || 800) < 560 ? "list" : "tree"; }
+  pickMode() {
+    const cw = this.container.clientWidth || 800;
+    if (cw < 560) return "list";
+    // si l'arbre devrait être trop réduit pour rester lisible, on passe en liste
+    const { w } = this.layout("tree");
+    return cw / w < 0.62 ? "list" : "tree";
+  }
 
   layout(mode) {
     const nodes = allNodes(this.root);
     if (mode === "tree") {
-      const SLOT = 122, GAP = 80, PAD = 16;
-      let slot = 0;
-      (function place(n) {
-        if (n.isDir && n.children.length) {
-          n.children.forEach(place);
-          n._x = (n.children[0]._x + n.children[n.children.length - 1]._x) / 2;
-        } else { n._x = PAD + SLOT / 2 + slot++ * SLOT; }
-        n._y = PAD + n.depth * GAP;
-      })(this.root);
+      // placement compact : chaque sous-arbre est poussé à droite juste assez
+      // pour ne chevaucher son voisin à aucune profondeur
+      const GAPX = 14, GAP = 76, PAD = 16;
+      const sub = n => {
+        const w = boxW(n);
+        const cont = new Map([[n.depth, [-w / 2, w / 2]]]);
+        if (!n.isDir || !n.children.length) return cont;
+        const acc = new Map(), offs = [];
+        n.children.forEach(c => {
+          const cc = sub(c);
+          let off = offs.length ? -Infinity : 0;
+          if (offs.length) for (const [d, [l]] of cc) if (acc.has(d)) off = Math.max(off, acc.get(d)[1] + GAPX - l);
+          if (off === -Infinity) off = offs[offs.length - 1];
+          offs.push(off);
+          for (const [d, [l, r]] of cc) {
+            const cur = acc.get(d);
+            acc.set(d, cur ? [Math.min(cur[0], l + off), Math.max(cur[1], r + off)] : [l + off, r + off]);
+          }
+        });
+        const mid = (offs[0] + offs[offs.length - 1]) / 2;
+        n.children.forEach((c, i) => { c._dx = offs[i] - mid; });
+        for (const [d, [l, r]] of acc) cont.set(d, [l - mid, r - mid]);
+        return cont;
+      };
+      const cont = sub(this.root);
+      let minL = Infinity, maxR = -Infinity;
+      for (const [l, r] of cont.values()) { minL = Math.min(minL, l); maxR = Math.max(maxR, r); }
+      (function place(n, x) {
+        n._x = x; n._y = PAD + 14 + n.depth * GAP;
+        if (n.isDir) n.children.forEach(c => place(c, x + c._dx));
+      })(this.root, PAD - minL);
       const maxDepth = Math.max(...nodes.map(n => n.depth));
-      return { w: PAD * 2 + slot * SLOT, h: PAD * 2 + maxDepth * GAP + 30 };
+      return { w: PAD * 2 + maxR - minL, h: PAD * 2 + 28 + maxDepth * GAP };
     }
     // mode liste (petits écrans) : comme un explorateur de fichiers
     const ROW = 40, IND = 26, PAD = 8;
@@ -341,7 +383,7 @@ document.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click"
 
 (function stepUrl() {
   const viewUrl = new TreeView(document.getElementById("tree-url"), ACTIVITE, null);
-  const d2 = findByName(ACTIVITE, "dossier2"), d3 = findByName(ACTIVITE, "dossier3"), f3 = findByName(ACTIVITE, "fichier3.jpg");
+  const [d2, d4, d7, d8, f11] = ["dossier2", "dossier4", "dossier7", "dossier8", "fichier11.pdf"].map(x => findByName(ACTIVITE, x));
   const parts = [
     { txt: "https://", cls: "p-proto", title: "Le protocole",
       html: "<p><code>https://</code> indique le <strong>protocole</strong> : la « langue » que parlent le navigateur et le serveur. Ici HTTP sécurisé (le S de HTTPS). Tu le verras dans l'activité 3.</p>" },
@@ -351,10 +393,14 @@ document.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click"
       html: "<p>Le premier <code>/</code> après le nom de domaine, c'est la <strong>racine</strong> du serveur : le point de départ de l'arborescence.</p>" },
     { txt: "dossier2/", cls: "p-path", node: [ACTIVITE, d2],
       html: "<p><code>dossier2/</code> : on entre dans le dossier <strong>dossier2</strong>, qui est dans la racine.</p>" },
-    { txt: "dossier3/", cls: "p-path", node: [ACTIVITE, d2, d3],
-      html: "<p><code>dossier3/</code> : puis dans le dossier <strong>dossier3</strong>, qui est dans dossier2.</p>" },
-    { txt: "fichier3.jpg", cls: "p-path", node: [ACTIVITE, d2, d3, f3],
-      html: "<p><code>fichier3.jpg</code> : enfin, le <strong>fichier</strong> demandé, une image.</p><p>Toute la fin de l'URL, <code>/dossier2/dossier3/fichier3.jpg</code>, est le <strong>chemin</strong> du fichier sur le serveur. Il commence par <code>/</code> : c'est un <strong>chemin absolu</strong>.</p>" },
+    { txt: "dossier4/", cls: "p-path", node: [ACTIVITE, d2, d4],
+      html: "<p><code>dossier4/</code> : puis dans le dossier <strong>dossier4</strong>, qui est dans dossier2.</p>" },
+    { txt: "dossier7/", cls: "p-path", node: [ACTIVITE, d2, d4, d7],
+      html: "<p><code>dossier7/</code> : on descend encore, dans <strong>dossier7</strong>, qui est dans dossier4.</p>" },
+    { txt: "dossier8/", cls: "p-path", node: [ACTIVITE, d2, d4, d7, d8],
+      html: "<p><code>dossier8/</code> : et encore un cran, dans <strong>dossier8</strong>, qui est dans dossier7.</p>" },
+    { txt: "fichier11.pdf", cls: "p-path", node: [ACTIVITE, d2, d4, d7, d8, f11],
+      html: "<p><code>fichier11.pdf</code> : enfin, le <strong>fichier</strong> demandé, un document PDF.</p><p>Toute la fin de l'URL, <code>/dossier2/dossier4/dossier7/dossier8/fichier11.pdf</code>, est le <strong>chemin</strong> du fichier sur le serveur. Il commence par <code>/</code> : c'est un <strong>chemin absolu</strong>. Chaque <code>/</code> sépare un dossier du suivant.</p>" },
   ];
   const bar = document.getElementById("urlbar"), box = document.getElementById("url-explain");
   parts.forEach(p => {
@@ -395,8 +441,8 @@ document.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click"
   const box = document.getElementById("relatif-result");
   const bStart = document.getElementById("pick-start"), bTarget = document.getElementById("pick-target");
   let mode = "start";
-  let start = findByName(ACTIVITE, "fichier7.odp");
-  let target = findByName(ACTIVITE, "fichier5.svg");
+  let start = findByName(ACTIVITE, "fichier11.pdf");
+  let target = findByName(ACTIVITE, "fichier8.png");
   function setMode(m) {
     mode = m;
     bStart.classList.toggle("active", m === "start"); bStart.setAttribute("aria-checked", m === "start");

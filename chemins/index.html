@@ -37,7 +37,7 @@
       <h3>L'arborescence</h3>
       <p>Sur le serveur, un fichier peut se trouver dans un dossier, qui peut lui-même se trouver dans un autre dossier… On parle d'une <strong>structure en arborescence</strong>, car elle ressemble à un arbre à l'envers. La base de l'arbre s'appelle la <strong>racine</strong> et se note <code>/</code>.</p>
       <div class="tree-box" id="tree-url"></div>
-      <p class="muted small">Les dossiers sont en jaune, les fichiers en bleu. Les noms sont ceux de l'activité 1.</p>
+      <p class="muted small">Les dossiers sont en jaune, les fichiers en bleu. C'est l'arborescence de l'activité 1, prolongée de deux niveaux (dossier5 à dossier8).</p>
       <div class="next"><button class="btn" data-goto="absolu">Étape suivante : le chemin absolu →</button></div>
     </section>
 
@@ -46,7 +46,7 @@
       <h2>Le chemin absolu</h2>
       <div class="rule">
         <p>Le <strong>chemin absolu</strong> indique le chemin <strong>depuis la racine</strong>. Il commence toujours par <code>/</code>.</p>
-        <p class="small">Exemple : <code>/dossier2/dossier3/fichier3.jpg</code>. Attention, les séparateurs entre les dossiers sont aussi des <code>/</code>.</p>
+        <p class="small">Exemples : <code>/dossier2/dossier3/fichier3.jpg</code> ou, plus profond, <code>/dossier2/dossier3/dossier5/dossier6/fichier8.png</code>. Attention, les séparateurs entre les dossiers sont aussi des <code>/</code>.</p>
       </div>
       <p><strong>À toi :</strong> clique sur un fichier ou un dossier dans l'arbre. Le chemin se construit en partant de la racine.</p>
       <div class="tree-box" id="tree-absolu"></div>
@@ -90,7 +90,7 @@
         </div>
       </form>
       <div class="card result" id="testeur-result" aria-live="polite">
-        <p class="muted">Idées à essayer : <button class="chip" data-try="../dossier3/fichier5.svg">../dossier3/fichier5.svg</button> <button class="chip" data-try="/dossier1/fichier4.js">/dossier1/fichier4.js</button> <button class="chip" data-try="../../fichier2.txt">../../fichier2.txt</button> <button class="chip" data-try="../../../fichier2.txt">../../../fichier2.txt</button></p>
+        <p class="muted">Idées à essayer : <button class="chip" data-try="../dossier3/fichier5.svg">../dossier3/fichier5.svg</button> <button class="chip" data-try="dossier7/dossier8/fichier11.pdf">dossier7/dossier8/fichier11.pdf</button> <button class="chip" data-try="../dossier3/dossier5/dossier6/fichier8.png">../dossier3/dossier5/dossier6/fichier8.png</button> <button class="chip" data-try="/dossier1/fichier4.js">/dossier1/fichier4.js</button> <button class="chip" data-try="../../fichier2.txt">../../fichier2.txt</button> <button class="chip" data-try="../../../fichier2.txt">../../../fichier2.txt</button></p>
       </div>
       <div class="next"><button class="btn" data-goto="exos">Étape suivante : les exercices →</button></div>
     </section>
