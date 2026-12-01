@@ -38,7 +38,7 @@
       <p>Sur le serveur, un fichier peut se trouver dans un dossier, qui peut lui-même se trouver dans un autre dossier… On parle d'une <strong>structure en arborescence</strong>, car elle ressemble à un arbre à l'envers. La base de l'arbre s'appelle la <strong>racine</strong> et se note <code>/</code>.</p>
       <div class="tree-box" id="tree-url"></div>
       <p class="muted small">Les dossiers sont en jaune, les fichiers en bleu. C'est l'arborescence de l'activité 1, prolongée de deux niveaux (dossier5 à dossier8).</p>
-      <div class="next"><button class="btn" data-goto="absolu">Étape suivante : le chemin absolu →</button></div>
+      <div class="next"><button class="btn ghost lu" data-lu="url" aria-pressed="false">Document lu</button> <button class="btn" data-goto="absolu">Étape suivante : le chemin absolu →</button></div>
     </section>
 
     <!-- 2. ABSOLU -->
@@ -53,7 +53,7 @@
       <div class="card result" id="absolu-result" aria-live="polite">
         <p class="muted">Aucun fichier choisi pour l'instant.</p>
       </div>
-      <div class="next"><button class="btn" data-goto="relatif">Étape suivante : le chemin relatif →</button></div>
+      <div class="next"><button class="btn ghost lu" data-lu="absolu" aria-pressed="false">Document lu</button> <button class="btn" data-goto="relatif">Étape suivante : le chemin relatif →</button></div>
     </section>
 
     <!-- 3. RELATIF -->
@@ -74,7 +74,7 @@
       </div>
       <div class="tree-box" id="tree-relatif"></div>
       <div class="card result" id="relatif-result" aria-live="polite"></div>
-      <div class="next"><button class="btn" data-goto="testeur">Étape suivante : le testeur →</button></div>
+      <div class="next"><button class="btn ghost lu" data-lu="relatif" aria-pressed="false">Document lu</button> <button class="btn" data-goto="testeur">Étape suivante : le testeur →</button></div>
     </section>
 
     <!-- 4. TESTEUR -->
