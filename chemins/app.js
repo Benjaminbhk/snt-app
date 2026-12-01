@@ -364,6 +364,21 @@ function idealSteps(root, startDir, target, absolute) {
 }
 
 /* =========================================================
+   Suivi de la progression (site élèves)
+   Quand l'appli est ouverte dans le site élèves (dans un cadre), elle prévient
+   la page qui l'entoure : étape terminée ou série d'exercices finie. Ouverte
+   seule (GitHub Pages), elle n'envoie rien.
+   ========================================================= */
+
+const dejaSignale = new Set();
+function signaler(type, info = {}) {
+  if (type === "etape") { if (dejaSignale.has(info.etape)) return; dejaSignale.add(info.etape); }
+  try {
+    if (window.parent !== window) window.parent.postMessage({ source: "snt-app", app: "chemins", type, ...info }, "*");
+  } catch (e) { /* pas de page autour */ }
+}
+
+/* =========================================================
    Navigation entre les étapes
    ========================================================= */
 
@@ -412,6 +427,7 @@ document.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click"
       b.classList.add("active");
       box.innerHTML = p.html;
       if (p.node) viewUrl.animate(p.node, null, 350); else viewUrl.clearRoute();
+      if (p === parts[parts.length - 1]) signaler("etape", { etape: "url" });
     });
     bar.appendChild(b);
   });
@@ -430,6 +446,7 @@ document.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click"
     const res = resolve(ACTIVITE, ACTIVITE, p);
     box.innerHTML = `<p>Chemin absolu ${n.isDir ? "du dossier" : "du fichier"} <strong>${esc(label(n))}</strong> :</p>` + pathAnimHTML(res.steps);
     play(view, box, res);
+    signaler("etape", { etape: "absolu" });
   });
 })();
 
@@ -460,6 +477,7 @@ document.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click"
       target = n;
     }
     show();
+    if (target) signaler("etape", { etape: "relatif" });
   });
 
   function show() {
@@ -507,6 +525,7 @@ document.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click"
       const v = box.querySelector("#testeur-verdict");
       if (res.error) { view.add(res.steps[res.steps.length - 1].node || ACTIVITE, "bad"); v.innerHTML = `<div class="verdict ko">Ce chemin ne mène nulle part.</div>`; return; }
       view.add(res.node, "good");
+      signaler("etape", { etape: "testeur" });
       let extra = "";
       if (res.fuzzy) extra += `<br><span class="small">Attention : sur un vrai serveur, les majuscules et les espaces comptent. Le nom exact est <code>${esc(res.node.name)}</code>.</span>`;
       if (!res.node.isDir) {
@@ -716,6 +735,7 @@ function newSeries() {
   function finish() {
     prog.textContent = "Série terminée";
     const pct = score / qs.length;
+    signaler("serie", { score, total: qs.length });
     const word = pct === 1 ? "Parfait !" : pct >= 0.8 ? "Très bien !" : pct >= 0.5 ? "Pas mal, continue à t'entraîner." : "Revois les étapes 2 et 3, puis réessaie.";
     box.innerHTML = `<div class="final"><p class="qtype">Ton score</p><p class="big">${score} / ${qs.length}</p><p>${word}</p>` +
       (mistakes.length ? `<p class="small muted">À revoir :</p><ul class="recap small">${mistakes.map(q => `<li>${describe(q)}</li>`).join("")}</ul>` : "") +
