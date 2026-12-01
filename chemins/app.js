@@ -185,10 +185,12 @@ function el(tag, attrs = {}, parent) {
   return e;
 }
 const CHAR_W = 8.6;
-const boxW = n => (n.parent ? n.name.length : 9) * CHAR_W + 22;
+const boxW = t => t.length * CHAR_W + 22;
 
 class TreeView {
-  constructor(container, root, onClick) {
+  // anonyme : tous les fichiers sont affichés « fichier », sans leur nom
+  constructor(container, root, onClick, anonyme = false) {
+    this.anonyme = anonyme;
     this.container = container;
     this.root = root;
     this.onClick = onClick;
@@ -203,6 +205,7 @@ class TreeView {
     });
     this._ro.observe(container);
   }
+  texte(n) { return !n.parent ? "/ racine" : (this.anonyme && !n.isDir ? "fichier" : n.name); }
   pickMode() {
     const cw = this.container.clientWidth || 800;
     if (cw < 560) return "list";
@@ -218,7 +221,7 @@ class TreeView {
       // pour ne chevaucher son voisin à aucune profondeur
       const GAPX = 14, GAP = 76, PAD = 16;
       const sub = n => {
-        const w = boxW(n);
+        const w = boxW(this.texte(n));
         const cont = new Map([[n.depth, [-w / 2, w / 2]]]);
         if (!n.isDir || !n.children.length) return cont;
         const acc = new Map(), offs = [];
@@ -251,7 +254,7 @@ class TreeView {
     // mode liste (petits écrans) : comme un explorateur de fichiers
     const ROW = 40, IND = 26, PAD = 8;
     nodes.forEach((n, i) => { n._x = PAD + n.depth * IND; n._y = PAD + i * ROW; });
-    const w = Math.max(...nodes.map(n => n._x + boxW(n))) + PAD;
+    const w = Math.max(...nodes.map(n => n._x + boxW(this.texte(n)))) + PAD;
     return { w: Math.max(w, 300), h: PAD * 2 + nodes.length * ROW };
   }
 
@@ -274,16 +277,16 @@ class TreeView {
         const e = el("path", { d, class: "t-edge" }, gEdges);
         this.edgeEls.set(n.id, e);
       }
-      const bw = boxW(n);
+      const bw = boxW(this.texte(n));
       const x = this.mode === "tree" ? n._x - bw / 2 : n._x;
       const g = el("g", {
         class: "t-node " + (n.parent ? (n.isDir ? "folder" : "file") : "root"),
         tabindex: "0", role: "button",
-        "aria-label": (n.isDir ? "dossier " : "fichier ") + label(n),
+        "aria-label": n.isDir ? "dossier " + label(n) : (this.anonyme ? "fichier" : "fichier " + n.name),
       }, gNodes);
       el("rect", { x, y: n._y - H / 2, width: bw, height: H, rx: n.isDir ? 4 : 12 }, g);
       const t = el("text", { x: x + bw / 2, y: n._y + 5, "text-anchor": "middle" }, g);
-      t.textContent = n.parent ? n.name : "/ racine";
+      t.textContent = this.texte(n);
       if (this.onClick) {
         g.addEventListener("click", () => this.onClick(n));
         g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); this.onClick(n); } });
@@ -584,11 +587,19 @@ function makeQuestion(type, used) {
       if (relativePath(a.parent, b).indexOf("..") < 0 && Math.random() < 0.6) continue; // plus souvent avec des ..
       q = { type, root, start: a, target: b };
     } else if (type === "where") {
-      const a = pick(fs), b = pick(fs);
+      // Dans l'arbre, tous les fichiers sont notés « fichier » et le chemin se
+      // termine par « fichier » : l'élève doit suivre les dossiers, le nom ne
+      // l'aide pas. La cible est donc le seul fichier de son dossier, et le
+      // fichier de départ est rangé au moins deux dossiers sous la racine.
+      const r = ACTIVITE, rf = files(r);
+      const cibles = rf.filter(f => f.parent.children.filter(c => !c.isDir).length === 1);
+      const departs = rf.filter(f => f.depth >= 3);
+      const a = pick(departs), b = pick(cibles);
       if (a === b) continue;
       const abs = Math.random() < 0.3;
-      if (!abs && aLaRacine(a)) continue;
-      q = { type, root, start: a, target: b, abs, path: abs ? absolutePath(b) : relativePath(a.parent, b) };
+      const vrai = abs ? absolutePath(b) : relativePath(a.parent, b);
+      if (!abs && vrai.indexOf("..") < 0 && Math.random() < 0.7) continue; // plus souvent avec des ..
+      q = { type, root: r, start: a, target: b, abs, anonyme: true, path: vrai.replace(/[^/]+$/, "fichier") };
     } else if (type === "kind") {
       const a = pick(fs), b = pick(fs);
       if (a === b) continue;
@@ -647,7 +658,8 @@ function newSeries() {
       const code = isCss ? `&lt;link rel="stylesheet" href="<strong>?</strong>"&gt;` : `&lt;img src="<strong>?</strong>" alt="..."&gt;`;
       html += `<p class="question">Dans la page <span class="tag start">${esc(q.start.name)}</span>, on veut ${isCss ? "utiliser la feuille de style" : "afficher l'image"} <span class="tag target">${esc(q.target.name)}</span>. Complète la balise avec un chemin <strong>relatif</strong> :</p><pre>${code}</pre>`;
     } else if (q.type === "where") {
-      html += `<p class="question">${q.abs ? "Le chemin" : `Dans le fichier <span class="tag start">${esc(q.start.name)}</span>, le chemin`} <code>${esc(q.path)}</code> mène à quel fichier ? <strong>Clique sur ce fichier dans l'arbre.</strong></p>`;
+      html += `<p class="question">${q.abs ? "Le chemin" : `Dans le fichier de <span class="tag start">départ</span> (en vert dans l'arbre), le chemin`} <code>${esc(q.path)}</code> mène à quel fichier ? <strong>Clique sur ce fichier dans l'arbre.</strong></p>` +
+        `<p class="small muted">Tous les fichiers sont notés « fichier » : suis les dossiers un par un.</p>`;
     } else if (q.type === "kind") {
       html += `<p class="question">Le chemin <code>${esc(q.path)}</code> est-il un chemin absolu ou un chemin relatif ?</p>`;
     }
@@ -667,8 +679,8 @@ function newSeries() {
       if (n.isDir) { feedback(`<div class="verdict ko">Clique sur un <strong>fichier</strong>, pas sur un dossier.</div>`, false, true); return; }
       answered = true;
       view.add(n, n === q.target ? "good" : "bad");
-      correct(n === q.target, n === q.target ? "Bravo, c'est bien ce fichier." : `Non : tu as cliqué sur ${n.name}.`, view);
-    } : null);
+      correct(n === q.target, n === q.target ? "Bravo, c'est bien ce fichier." : `Non : ce n'est pas ce fichier.`, view);
+    } : null, !!q.anonyme);
     if (q.start && q.type !== "kind") view.add(q.start, "start");
     if (q.type === "abs" || q.type === "rel" || q.type === "html") view.add(q.target, "target");
 
@@ -733,6 +745,10 @@ function newSeries() {
       const abs = q.type === "abs" || (q.type === "where" && q.abs);
       const r = idealSteps(q.root, startDir, q.target, abs);
       res = r.res;
+      if (q.anonyme) {
+        const der = res.steps[res.steps.length - 1];
+        res = { ...res, steps: res.steps.slice(0, -1).concat({ ...der, seg: "fichier", text: "On arrive sur le fichier." }) };
+      }
       html += `<p class="small">Correction, ${abs ? "chemin absolu" : "chemin relatif"} :</p>` + pathAnimHTML(res.steps);
     }
     html += `<div class="next"><button class="btn" id="exo-next">${idx + 1 < qs.length ? "Question suivante →" : "Voir mon score"}</button></div>`;
@@ -749,7 +765,7 @@ function newSeries() {
     switch (q.type) {
       case "abs": return `Chemin absolu de ${q.target.name} : <code>${esc(absolutePath(q.target))}</code>`;
       case "rel": case "html": return `De ${q.start.name} vers ${q.target.name} : <code>${esc(relativePath(q.start.parent, q.target))}</code>`;
-      case "where": return `<code>${esc(q.path)}</code> ${q.abs ? "" : "depuis " + q.start.name + " "}mène à ${q.target.name}`;
+      case "where": return `<code>${esc(q.path)}</code> ${q.abs ? "" : "depuis " + q.start.name + " "}mène au fichier ${q.target.name}`;
       case "kind": return `<code>${esc(q.path)}</code> est ${q.abs ? "absolu (commence par /)" : "relatif (pas de / au début)"}`;
     }
   }
