@@ -231,3 +231,7 @@ code, .mono {
   .next { text-align: left; }
   .top { position: static; }
 }
+
+/* Bouton « Document lu » des pages d'explication */
+.btn.lu { margin-right: .5rem; }
+.btn.lu.fait { background: var(--ok-bg); color: var(--ok-ink); border-color: var(--ok-ink); }

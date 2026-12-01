@@ -97,6 +97,11 @@ function route(from, to) {
   return a.slice(i - 1).reverse().concat(b.slice(i));
 }
 
+// Un fichier posé directement à la racine : depuis lui, le chemin relatif serait
+// le chemin absolu sans le / du début. On évite ce cas, qui brouille la différence
+// entre les deux sortes de chemins.
+const aLaRacine = n => !n.parent || !n.parent.parent;
+
 const norm = s => s.replace(/\s+/g, "").toLowerCase();
 
 /**
@@ -393,6 +398,22 @@ stepButtons.forEach(b => b.addEventListener("click", () => goto(b.dataset.step))
 document.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", () => goto(b.dataset.goto)));
 
 /* =========================================================
+   Pages d'explication (étapes 1 à 3) : bouton « Document lu »
+   L'élève valide la page en cliquant sur ce bouton, puis sur « Suivant ».
+   ========================================================= */
+
+document.querySelectorAll("[data-lu]").forEach(b => {
+  const etape = b.dataset.lu, cle = "snt-chemins-lu-" + etape;
+  const marquer = () => { b.classList.add("fait"); b.textContent = "✔ Document lu"; b.setAttribute("aria-pressed", "true"); };
+  try { if (localStorage.getItem(cle)) marquer(); } catch (e) { /* stockage indisponible */ }
+  b.addEventListener("click", () => {
+    marquer();
+    try { localStorage.setItem(cle, "1"); } catch (e) { /* stockage indisponible */ }
+    signaler("etape", { etape });
+  });
+});
+
+/* =========================================================
    Étape 1 : l'URL
    ========================================================= */
 
@@ -427,7 +448,6 @@ document.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click"
       b.classList.add("active");
       box.innerHTML = p.html;
       if (p.node) viewUrl.animate(p.node, null, 350); else viewUrl.clearRoute();
-      if (p === parts[parts.length - 1]) signaler("etape", { etape: "url" });
     });
     bar.appendChild(b);
   });
@@ -446,7 +466,6 @@ document.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click"
     const res = resolve(ACTIVITE, ACTIVITE, p);
     box.innerHTML = `<p>Chemin absolu ${n.isDir ? "du dossier" : "du fichier"} <strong>${esc(label(n))}</strong> :</p>` + pathAnimHTML(res.steps);
     play(view, box, res);
-    signaler("etape", { etape: "absolu" });
   });
 })();
 
@@ -471,13 +490,13 @@ document.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click"
   const view = new TreeView(document.getElementById("tree-relatif"), ACTIVITE, n => {
     if (mode === "start") {
       if (n.isDir) { box.innerHTML = `<div class="verdict ko">Choisis un <strong>fichier</strong> de départ : c'est le fichier dans lequel on écrit le chemin.</div>`; return; }
+      if (aLaRacine(n)) { box.innerHTML = `<div class="verdict ko">Choisis un fichier de départ rangé dans un dossier (pas directement à la racine).</div>`; return; }
       start = n; setMode("target");
     } else {
       if (n === start) { box.innerHTML = `<div class="verdict ko">La cible doit être différente du fichier de départ.</div>`; return; }
       target = n;
     }
     show();
-    if (target) signaler("etape", { etape: "relatif" });
   });
 
   function show() {
@@ -511,6 +530,7 @@ document.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click"
   let start = findByName(ACTIVITE, "fichier7.odp");
   const view = new TreeView(document.getElementById("tree-testeur"), ACTIVITE, n => {
     if (n.isDir) { box.innerHTML = `<div class="verdict ko">Le départ doit être un fichier (celui dans lequel on écrit le chemin).</div>`; return; }
+    if (aLaRacine(n)) { box.innerHTML = `<div class="verdict ko">Choisis un fichier de départ rangé dans un dossier (pas directement à la racine).</div>`; return; }
     start = n; view.clearRoute(); mark();
     box.innerHTML = `<p>Nouveau départ : <strong>${esc(n.name)}</strong>, dans ${esc(label(n.parent))}. Écris un chemin puis clique sur « Suivre le chemin ».</p>`;
   });
@@ -560,21 +580,23 @@ function makeQuestion(type, used) {
       q = { type, root, target: pick(fs) };
     } else if (type === "rel") {
       const a = pick(fs), b = pick(fs);
-      if (a === b) continue;
+      if (a === b || aLaRacine(a)) continue;
       if (relativePath(a.parent, b).indexOf("..") < 0 && Math.random() < 0.6) continue; // plus souvent avec des ..
       q = { type, root, start: a, target: b };
     } else if (type === "where") {
       const a = pick(fs), b = pick(fs);
       if (a === b) continue;
       const abs = Math.random() < 0.3;
+      if (!abs && aLaRacine(a)) continue;
       q = { type, root, start: a, target: b, abs, path: abs ? absolutePath(b) : relativePath(a.parent, b) };
     } else if (type === "kind") {
       const a = pick(fs), b = pick(fs);
       if (a === b) continue;
       const abs = Math.random() < 0.5;
+      if (!abs && aLaRacine(a)) continue;
       q = { type, root, start: a, target: b, abs, path: abs ? absolutePath(b) : relativePath(a.parent, b) };
     } else if (type === "html") {
-      const pages = fs.filter(f => f.name.endsWith(".html"));
+      const pages = fs.filter(f => f.name.endsWith(".html") && !aLaRacine(f));
       const res = fs.filter(f => /\.(png|jpg|css)$/.test(f.name));
       const a = pick(pages), b = pick(res);
       q = { type, root, start: a, target: b };
